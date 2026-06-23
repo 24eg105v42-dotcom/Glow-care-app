@@ -1,0 +1,1563 @@
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import {
+  Home, Search, Heart, ShoppingBag, User, ChevronRight, ChevronLeft,
+  Sparkles, Camera, Star, Check, X, Plus, Minus, Bell, Clock,
+  MessageCircle, Send, BookOpen, TrendingUp, Filter, MapPin,
+  CreditCard, Package, ChevronDown, Droplet, Sun, Moon, ArrowRight,
+  Lock, Mail, Eye, EyeOff, Calendar, Award, Image as ImageIcon,
+  CircleCheck, Scan, Loader2, Trash2, SlidersHorizontal
+} from "lucide-react";
+
+/* ============================================================
+   GLOWCARE — design tokens
+   Background  #FFFBF8 (warm white)
+   Surface     #FBF3EE (beige)
+   Pink        #F4D9E4 (light pink)
+   Lavender    #E6D9F2 (lavender)
+   Accent      #C2789A (deep rose — primary CTA)
+   Accent2     #9B7FB8 (muted violet — secondary)
+   Ink         #3D3640 (near-black plum — text)
+   Muted       #8C8190 (secondary text)
+   Display font: "Fraunces" — body: "Inter"
+   ============================================================ */
+
+const FONT_LINK = "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap";
+
+function useGoogleFont() {
+  useEffect(() => {
+    if (document.getElementById("glowcare-font")) return;
+    const link = document.createElement("link");
+    link.id = "glowcare-font";
+    link.rel = "stylesheet";
+    link.href = FONT_LINK;
+    document.head.appendChild(link);
+  }, []);
+}
+
+const COLORS = {
+  bg: "#FFFBF8",
+  surface: "#FBF3EE",
+  pink: "#F4D9E4",
+  pinkSoft: "#FAEAF0",
+  lavender: "#E6D9F2",
+  lavenderSoft: "#F1E9F7",
+  accent: "#C2789A",
+  accentDark: "#A85D80",
+  accent2: "#9B7FB8",
+  ink: "#3D3640",
+  muted: "#8C8190",
+  line: "#EFE3E0",
+  good: "#7FA88A",
+};
+
+/* ---------------- Mock data ---------------- */
+
+const SKIN_TYPES = ["Oily", "Dry", "Combination", "Sensitive", "Normal"];
+
+const CATEGORIES = [
+  { key: "facewash", label: "Face Wash", icon: "💧" },
+  { key: "moisturizer", label: "Moisturizer", icon: "🫙" },
+  { key: "sunscreen", label: "Sunscreen", icon: "☀️" },
+  { key: "serum", label: "Serum", icon: "✨" },
+  { key: "toner", label: "Toner", icon: "🌸" },
+  { key: "mask", label: "Face Mask", icon: "🎭" },
+  { key: "lip", label: "Lip Care", icon: "💋" },
+];
+
+const CONCERNS = ["Acne", "Pigmentation", "Dark Spots", "Dryness", "Anti-Aging"];
+
+const PRODUCTS = [
+  { id: 1, name: "Rosewater Gel Cleanser", brand: "Petale", cat: "facewash", price: 18, rating: 4.6, reviews: 212, skin: ["Oily", "Combination", "Normal"], concerns: ["Acne"], img: "rose gel cleanser pump bottle pastel pink", desc: "A featherweight gel cleanser that lifts away oil and SPF without stripping the skin barrier.", ingredients: ["Niacinamide 2%", "Centella Asiatica", "Glycerin", "Rose Water"], benefits: ["Balances oil", "Soothes redness", "Non-drying"] },
+  { id: 2, name: "Oat Milk Cream Cleanser", brand: "Petale", cat: "facewash", price: 16, rating: 4.8, reviews: 341, skin: ["Dry", "Sensitive", "Normal"], concerns: ["Dryness"], img: "creamy oat cleanser jar pastel beige", desc: "A milky, fragrance-free cleanser that calms sensitised skin while removing makeup and grime.", ingredients: ["Oat Extract", "Ceramides", "Panthenol", "Squalane"], benefits: ["Calms irritation", "Restores barrier", "Fragrance-free"] },
+  { id: 3, name: "Cloud Whip Moisturizer", brand: "Velora", cat: "moisturizer", price: 28, rating: 4.7, reviews: 528, skin: ["Dry", "Normal", "Sensitive"], concerns: ["Dryness", "Anti-Aging"], img: "fluffy whipped cream moisturizer jar lavender", desc: "A whipped, cloud-light cream that locks in 48-hour hydration without any greasy finish.", ingredients: ["Hyaluronic Acid", "Shea Butter", "Peptides", "Vitamin E"], benefits: ["48h hydration", "Plumps fine lines", "Lightweight"] },
+  { id: 4, name: "Matte Bloom Gel Moisturizer", brand: "Velora", cat: "moisturizer", price: 24, rating: 4.4, reviews: 187, skin: ["Oily", "Combination"], concerns: ["Acne"], img: "light blue gel moisturizer jar matte", desc: "An oil-free gel-cream that hydrates while keeping shine fully in check through the day.", ingredients: ["Niacinamide", "Zinc PCA", "Aloe Vera", "Glycerin"], benefits: ["Oil control", "Pore-minimising", "Non-comedogenic"] },
+  { id: 5, name: "Silk Shield SPF 50", brand: "Halo", cat: "sunscreen", price: 22, rating: 4.9, reviews: 940, skin: ["Oily", "Dry", "Combination", "Sensitive", "Normal"], concerns: ["Pigmentation", "Anti-Aging"], img: "elegant sunscreen tube cream pastel", desc: "A weightless, no-white-cast sunscreen that protects against UVA/UVB and blue light.", ingredients: ["Zinc Oxide", "Niacinamide", "Vitamin C", "Green Tea Extract"], benefits: ["No white cast", "Blue-light defence", "Brightening"] },
+  { id: 6, name: "Dew Drop Tinted SPF", brand: "Halo", cat: "sunscreen", price: 26, rating: 4.5, reviews: 312, skin: ["Normal", "Dry", "Combination"], concerns: ["Pigmentation"], img: "tinted sunscreen bottle glow dewy", desc: "Sheer, dewy coverage sunscreen that evens tone while shielding skin from sun damage.", ingredients: ["Iron Oxides", "Octinoxate-free", "Hyaluronic Acid"], benefits: ["Sheer tint", "Hydrating", "Evens tone"] },
+  { id: 7, name: "Vitamin C Radiance Serum", brand: "Lumora", cat: "serum", price: 34, rating: 4.7, reviews: 663, skin: ["Normal", "Dry", "Combination"], concerns: ["Pigmentation", "Dark Spots", "Anti-Aging"], img: "amber vitamin c serum dropper bottle", desc: "A stabilised 15% Vitamin C serum that fades dark spots and restores natural radiance.", ingredients: ["Vitamin C 15%", "Ferulic Acid", "Vitamin E"], benefits: ["Fades dark spots", "Brightens", "Antioxidant shield"] },
+  { id: 8, name: "Niacinamide 10% Serum", brand: "Lumora", cat: "serum", price: 19, rating: 4.6, reviews: 805, skin: ["Oily", "Combination", "Sensitive"], concerns: ["Acne", "Pigmentation"], img: "clear niacinamide serum dropper bottle pink", desc: "A clarifying serum that refines pores and calms breakout-prone, oily skin.", ingredients: ["Niacinamide 10%", "Zinc PCA"], benefits: ["Minimises pores", "Reduces breakouts", "Mattifies"] },
+  { id: 9, name: "Hyaluronic Mist Toner", brand: "Petale", cat: "toner", price: 17, rating: 4.5, reviews: 276, skin: ["Dry", "Sensitive", "Normal"], concerns: ["Dryness"], img: "hyaluronic toner mist bottle lavender", desc: "An alcohol-free hydrating toner mist that preps skin to better absorb serums.", ingredients: ["Hyaluronic Acid", "Aloe", "Panthenol"], benefits: ["Deep hydration", "Preps skin", "Alcohol-free"] },
+  { id: 10, name: "Witch Hazel Clear Toner", brand: "Velora", cat: "toner", price: 15, rating: 4.3, reviews: 198, skin: ["Oily", "Combination"], concerns: ["Acne"], img: "witch hazel toner bottle green pastel", desc: "A gentle astringent toner that clears congestion and tightens the look of pores.", ingredients: ["Witch Hazel", "Salicylic Acid 0.5%", "Tea Tree"], benefits: ["Unclogs pores", "Controls oil", "Refreshing"] },
+  { id: 11, name: "Pink Clay Detox Mask", brand: "Halo", cat: "mask", price: 21, rating: 4.6, reviews: 290, skin: ["Oily", "Combination", "Normal"], concerns: ["Acne", "Pigmentation"], img: "pink clay mask jar pastel pot", desc: "A mineral-rich clay mask that draws out impurities and refines skin texture.", ingredients: ["Kaolin Clay", "Pink Clay", "Niacinamide"], benefits: ["Deep cleanses", "Refines texture", "Reduces shine"] },
+  { id: 12, name: "Overnight Hydrogel Mask", brand: "Lumora", cat: "mask", price: 25, rating: 4.8, reviews: 412, skin: ["Dry", "Sensitive", "Normal"], concerns: ["Dryness", "Anti-Aging"], img: "hydrogel sleeping mask jar soft glow", desc: "A sleeping mask that floods skin with moisture overnight for a plump morning glow.", ingredients: ["Hyaluronic Acid", "Squalane", "Peptides"], benefits: ["Overnight repair", "Plumping", "Soothing"] },
+  { id: 13, name: "Honey Balm Lip Mask", brand: "Petale", cat: "lip", price: 12, rating: 4.9, reviews: 501, skin: ["Oily", "Dry", "Combination", "Sensitive", "Normal"], concerns: ["Dryness"], img: "honey lip balm tin pastel pink", desc: "A nourishing overnight lip mask that heals cracked, dry lips by morning.", ingredients: ["Honey", "Shea Butter", "Vitamin E"], benefits: ["Heals dryness", "Softens lips", "Light shine"] },
+  { id: 14, name: "Rose Tint Lip Oil", brand: "Velora", cat: "lip", price: 14, rating: 4.7, reviews: 364, skin: ["Normal", "Dry", "Combination"], concerns: ["Dryness"], img: "rose tinted lip oil glass bottle", desc: "A glossy, sheer-tint lip oil that conditions while giving a natural rosy flush.", ingredients: ["Jojoba Oil", "Rosehip Oil", "Vitamin E"], benefits: ["Sheer tint", "Conditions", "Non-sticky"] },
+];
+
+const REVIEWS = [
+  { name: "Aanya R.", rating: 5, text: "My skin genuinely feels calmer within a week. No breakouts since I started.", days: 3 },
+  { name: "Priya M.", rating: 4, text: "Lovely texture and smell, takes a little while to sink in but worth it.", days: 9 },
+  { name: "Sneha K.", rating: 5, text: "Holy grail. Repurchased three times already, my dark spots are fading.", days: 21 },
+];
+
+const EDU_ARTICLES = [
+  { title: "Niacinamide vs Vitamin C: When to Use Which", read: "4 min", tag: "Ingredients", img: "serum bottles flatlay skincare ingredients" },
+  { title: "The Right Order to Layer Your Routine", read: "5 min", tag: "Routine", img: "skincare products lineup bathroom shelf" },
+  { title: "Decoding Sunscreen Labels: PA+++ vs SPF", read: "3 min", tag: "Sunscreen", img: "sunscreen bottle beach sunlight" },
+  { title: "Why Your Skin Barrier Is Everything", read: "6 min", tag: "Skin Science", img: "close up healthy skin texture glow" },
+];
+
+const ROUTINE_AM = [
+  { step: "Cleanse", product: "Rosewater Gel Cleanser", time: "30s", icon: Droplet },
+  { step: "Tone", product: "Hyaluronic Mist Toner", time: "10s", icon: Sparkles },
+  { step: "Serum", product: "Vitamin C Radiance Serum", time: "1m", icon: Star },
+  { step: "Moisturize", product: "Cloud Whip Moisturizer", time: "30s", icon: Droplet },
+  { step: "SPF", product: "Silk Shield SPF 50", time: "30s", icon: Sun },
+];
+const ROUTINE_PM = [
+  { step: "Cleanse", product: "Oat Milk Cream Cleanser", time: "1m", icon: Droplet },
+  { step: "Tone", product: "Hyaluronic Mist Toner", time: "10s", icon: Sparkles },
+  { step: "Serum", product: "Niacinamide 10% Serum", time: "1m", icon: Star },
+  { step: "Mask (2x/week)", product: "Overnight Hydrogel Mask", time: "—", icon: Moon },
+  { step: "Moisturize", product: "Cloud Whip Moisturizer", time: "30s", icon: Droplet },
+];
+
+const QUIZ_QUESTIONS = [
+  {
+    q: "How does your skin feel a few hours after washing?",
+    options: [
+      { t: "Shiny and oily all over", v: "Oily" },
+      { t: "Tight, flaky, or rough", v: "Dry" },
+      { t: "Oily T-zone, dry cheeks", v: "Combination" },
+      { t: "Comfortable and balanced", v: "Normal" },
+    ],
+  },
+  {
+    q: "How often do you experience redness or irritation?",
+    options: [
+      { t: "Frequently, even with mild products", v: "Sensitive" },
+      { t: "Rarely, my skin tolerates most things", v: "Normal" },
+      { t: "Sometimes around breakouts", v: "Oily" },
+      { t: "When my skin gets dry and cracked", v: "Dry" },
+    ],
+  },
+  {
+    q: "How visible are your pores?",
+    options: [
+      { t: "Large and visible, mostly on nose & forehead", v: "Oily" },
+      { t: "Barely visible", v: "Dry" },
+      { t: "Visible only in the T-zone", v: "Combination" },
+      { t: "Small and even", v: "Normal" },
+    ],
+  },
+  {
+    q: "How does your skin react to new products?",
+    options: [
+      { t: "Often stings, itches, or turns red", v: "Sensitive" },
+      { t: "Breaks out fairly easily", v: "Oily" },
+      { t: "Mostly fine, rarely reacts", v: "Normal" },
+      { t: "Gets dry or flaky", v: "Dry" },
+    ],
+  },
+  {
+    q: "By midday, your face usually looks...", 
+    options: [
+      { t: "Shiny, needs blotting", v: "Oily" },
+      { t: "Same as morning — flaky patches", v: "Dry" },
+      { t: "Shiny on nose/forehead, normal elsewhere", v: "Combination" },
+      { t: "Pretty much the same, fresh", v: "Normal" },
+    ],
+  },
+];
+
+const SKIN_PROFILES = {
+  Oily: { desc: "Your skin produces extra sebum, especially in the T-zone, which can lead to shine and clogged pores.", tips: ["Use oil-free, non-comedogenic formulas", "Don't skip moisturizer — dehydration triggers more oil", "Look for niacinamide & salicylic acid"] },
+  Dry: { desc: "Your skin produces less natural oil, often feeling tight, flaky, or rough, especially in dry weather.", tips: ["Layer hydrating, humectant-rich products", "Avoid hot water and harsh foaming cleansers", "Seal it all in with a rich moisturizer"] },
+  Combination: { desc: "You have an oily T-zone paired with normal-to-dry cheeks, needing balanced, zone-specific care.", tips: ["Multi-mask: clay on T-zone, hydrating mask on cheeks", "Use lightweight gel moisturizers", "Don't over-strip the oily areas"] },
+  Sensitive: { desc: "Your skin reacts easily to new products, with redness, stinging, or itching being common.", tips: ["Patch-test everything new for 48 hours", "Choose fragrance-free, minimal-ingredient formulas", "Centella and oat calm reactivity well"] },
+  Normal: { desc: "Your skin is well-balanced — not too oily, not too dry, with minimal sensitivity.", tips: ["Focus on prevention: SPF + antioxidants", "Maintain with a simple, consistent routine", "Introduce actives slowly for added glow"] },
+};
+
+const SCAN_METRICS = ["Acne", "Pores", "Hydration", "Pigmentation", "Texture"];
+
+/* ---------------- small UI atoms ---------------- */
+
+function StatusBar() {
+  return (
+    <div className="flex items-center justify-between px-6 pt-3 pb-1 text-[12px] font-semibold" style={{ color: COLORS.ink }}>
+      <span>9:41</span>
+      <div className="flex items-center gap-1">
+        <div className="flex gap-[2px] items-end h-3">
+          <span className="w-[3px] h-[5px] rounded-sm" style={{background:COLORS.ink}}/>
+          <span className="w-[3px] h-[7px] rounded-sm" style={{background:COLORS.ink}}/>
+          <span className="w-[3px] h-[9px] rounded-sm" style={{background:COLORS.ink}}/>
+          <span className="w-[3px] h-[11px] rounded-sm" style={{background:COLORS.ink}}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PageHeader({ title, onBack, right }) {
+  return (
+    <div className="flex items-center justify-between px-5 pt-2 pb-3">
+      <div className="flex items-center gap-3">
+        {onBack && (
+          <button onClick={onBack} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: COLORS.surface }}>
+            <ChevronLeft size={18} color={COLORS.ink} />
+          </button>
+        )}
+        <h1 className="text-[19px] font-semibold" style={{ fontFamily: "Fraunces", color: COLORS.ink }}>{title}</h1>
+      </div>
+      {right}
+    </div>
+  );
+}
+
+function Pill({ active, children, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition-all"
+      style={{
+        background: active ? COLORS.accent : COLORS.surface,
+        color: active ? "#fff" : COLORS.ink,
+        border: `1px solid ${active ? COLORS.accent : COLORS.line}`,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Stars({ rating, size = 12 }) {
+  return (
+    <div className="flex items-center gap-[2px]">
+      {[1,2,3,4,5].map((i) => (
+        <Star key={i} size={size} fill={i <= Math.round(rating) ? COLORS.accent : "none"} color={COLORS.accent} strokeWidth={1.5} />
+      ))}
+    </div>
+  );
+}
+
+function ImgBlock({ query, className, label }) {
+  // Stylised placeholder "product photo" block using gradients + emoji/label, since we cannot fetch real images inline reliably for every SKU.
+  const hash = useMemo(() => query.split("").reduce((a,c)=>a+c.charCodeAt(0),0), [query]);
+  const palette = [
+    [COLORS.pink, COLORS.pinkSoft],
+    [COLORS.lavender, COLORS.lavenderSoft],
+    [COLORS.surface, COLORS.bg],
+  ][hash % 3];
+  return (
+    <div className={className} style={{
+      background: `linear-gradient(150deg, ${palette[0]}, ${palette[1]})`,
+      display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden"
+    }}>
+      <div style={{
+        width: "55%", height: "65%", borderRadius: "40% 40% 45% 45%/50% 50% 40% 40%",
+        background: "rgba(255,255,255,0.55)", boxShadow: "0 8px 18px rgba(61,54,64,0.08)"
+      }} />
+      {label && <span className="absolute bottom-2 right-2 text-[9px] px-2 py-[2px] rounded-full" style={{background:"rgba(255,255,255,0.7)", color: COLORS.muted}}>{label}</span>}
+    </div>
+  );
+}
+
+function BottomNav({ tab, setTab, cartCount }) {
+  const items = [
+    { key: "home", icon: Home, label: "Home" },
+    { key: "shop", icon: Search, label: "Shop" },
+    { key: "scan", icon: Scan, label: "Scan" },
+    { key: "cart", icon: ShoppingBag, label: "Cart" },
+    { key: "profile", icon: User, label: "Profile" },
+  ];
+  return (
+    <div className="absolute bottom-0 left-0 right-0 px-3 pb-3 pt-2" style={{ background: "linear-gradient(180deg, rgba(255,251,248,0) 0%, #FFFBF8 35%)" }}>
+      <div className="flex items-center justify-between px-3 py-2 rounded-[26px]" style={{ background: "#fff", boxShadow: "0 10px 30px rgba(61,54,64,0.12)" }}>
+        {items.map((it) => {
+          const active = tab === it.key;
+          const isScan = it.key === "scan";
+          return (
+            <button key={it.key} onClick={() => setTab(it.key)} className="relative flex flex-col items-center justify-center flex-1 py-1">
+              {isScan ? (
+                <div className="w-11 h-11 rounded-full flex items-center justify-center -mt-6 mb-[2px]" style={{
+                  background: active ? `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.accent2})` : COLORS.surface,
+                  boxShadow: active ? "0 6px 16px rgba(194,120,154,0.45)" : "none",
+                }}>
+                  <it.icon size={20} color={active ? "#fff" : COLORS.accent} strokeWidth={2} />
+                </div>
+              ) : (
+                <it.icon size={20} color={active ? COLORS.accent : COLORS.muted} strokeWidth={active ? 2.4 : 2} />
+              )}
+              {it.key === "cart" && cartCount > 0 && (
+                <span className="absolute top-0 right-[18%] w-4 h-4 rounded-full text-[9px] flex items-center justify-center text-white font-bold" style={{ background: COLORS.accentDark }}>{cartCount}</span>
+              )}
+              <span className="text-[10px] mt-[2px] font-medium" style={{ color: active ? COLORS.accent : COLORS.muted }}>{it.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PrimaryButton({ children, onClick, full = true, icon: Icon, disabled, style }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex items-center justify-center gap-2 rounded-2xl py-[14px] font-semibold text-[15px] transition-opacity ${full ? "w-full" : "px-6"}`}
+      style={{
+        background: disabled ? COLORS.line : `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.accentDark})`,
+        color: disabled ? COLORS.muted : "#fff",
+        boxShadow: disabled ? "none" : "0 8px 20px rgba(194,120,154,0.35)",
+        ...style,
+      }}
+    >
+      {Icon && <Icon size={17} />}
+      {children}
+    </button>
+  );
+}
+
+function SectionTitle({ children, action, onAction }) {
+  return (
+    <div className="flex items-center justify-between mb-3 px-5">
+      <h2 className="text-[16px] font-semibold" style={{ fontFamily: "Fraunces", color: COLORS.ink }}>{children}</h2>
+      {action && (
+        <button onClick={onAction} className="text-[12px] font-medium flex items-center gap-[2px]" style={{ color: COLORS.accent }}>
+          {action} <ChevronRight size={13} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Product Card ---------------- */
+
+function ProductCard({ p, onClick, wishlist, toggleWishlist }) {
+  return (
+    <button onClick={onClick} className="text-left rounded-3xl overflow-hidden flex flex-col" style={{ background: "#fff", boxShadow: "0 4px 16px rgba(61,54,64,0.06)" }}>
+      <div className="relative">
+        <ImgBlock query={p.img} className="w-full h-[120px]" />
+        <button
+          onClick={(e) => { e.stopPropagation(); toggleWishlist(p.id); }}
+          className="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center"
+          style={{ background: "rgba(255,255,255,0.85)" }}
+        >
+          <Heart size={14} color={COLORS.accent} fill={wishlist.includes(p.id) ? COLORS.accent : "none"} />
+        </button>
+      </div>
+      <div className="p-3 flex flex-col gap-[3px]">
+        <span className="text-[10px] font-medium" style={{ color: COLORS.muted }}>{p.brand}</span>
+        <span className="text-[13px] font-semibold leading-tight" style={{ color: COLORS.ink }}>{p.name}</span>
+        <div className="flex items-center gap-1 mt-[2px]">
+          <Stars rating={p.rating} size={10} />
+          <span className="text-[10px]" style={{ color: COLORS.muted }}>({p.reviews})</span>
+        </div>
+        <div className="flex items-center justify-between mt-1">
+          <span className="text-[14px] font-bold" style={{ color: COLORS.accentDark }}>${p.price}</span>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+
+function SplashAuthScreen({ onLogin }) {
+  const [mode, setMode] = useState("login");
+  const [showPw, setShowPw] = useState(false);
+  return (
+    <div className="h-full flex flex-col px-7 pt-14 pb-8" style={{ background: `linear-gradient(160deg, ${COLORS.pinkSoft} 0%, ${COLORS.bg} 45%, ${COLORS.lavenderSoft} 100%)` }}>
+      <div className="flex-1 flex flex-col items-center justify-center text-center">
+        <div className="w-20 h-20 rounded-[28px] flex items-center justify-center mb-5" style={{ background: `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.accent2})`, boxShadow: "0 12px 28px rgba(194,120,154,0.35)" }}>
+          <Sparkles size={32} color="#fff" />
+        </div>
+        <h1 className="text-[32px] leading-tight" style={{ fontFamily: "Fraunces", fontWeight: 600, color: COLORS.ink }}>GlowCare</h1>
+        <p className="text-[13px] mt-2 max-w-[230px]" style={{ color: COLORS.muted }}>Skincare, personalised to your skin's story.</p>
+      </div>
+
+      <div className="flex p-1 rounded-2xl mb-5" style={{ background: COLORS.surface }}>
+        {["login", "signup"].map((m) => (
+          <button key={m} onClick={() => setMode(m)} className="flex-1 py-2 rounded-xl text-[13px] font-semibold capitalize transition-all"
+            style={{ background: mode === m ? "#fff" : "transparent", color: mode === m ? COLORS.accentDark : COLORS.muted, boxShadow: mode === m ? "0 2px 8px rgba(61,54,64,0.08)" : "none" }}>
+            {m === "login" ? "Log In" : "Sign Up"}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-3">
+        {mode === "signup" && (
+          <div className="flex items-center gap-2 rounded-2xl px-4 py-3" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+            <User size={16} color={COLORS.muted} />
+            <input placeholder="Full name" className="flex-1 text-[13px] outline-none bg-transparent" style={{ color: COLORS.ink }} />
+          </div>
+        )}
+        <div className="flex items-center gap-2 rounded-2xl px-4 py-3" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+          <Mail size={16} color={COLORS.muted} />
+          <input placeholder="Email address" className="flex-1 text-[13px] outline-none bg-transparent" style={{ color: COLORS.ink }} />
+        </div>
+        <div className="flex items-center gap-2 rounded-2xl px-4 py-3" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+          <Lock size={16} color={COLORS.muted} />
+          <input type={showPw ? "text" : "password"} placeholder="Password" className="flex-1 text-[13px] outline-none bg-transparent" style={{ color: COLORS.ink }} />
+          <button onClick={() => setShowPw(!showPw)}>{showPw ? <EyeOff size={15} color={COLORS.muted} /> : <Eye size={15} color={COLORS.muted} />}</button>
+        </div>
+        {mode === "login" && <button className="text-[12px] text-right font-medium" style={{ color: COLORS.accent }}>Forgot password?</button>}
+
+        <div className="mt-2">
+          <PrimaryButton onClick={onLogin}>{mode === "login" ? "Log In" : "Create Account"}</PrimaryButton>
+        </div>
+
+        <div className="flex items-center gap-2 my-1">
+          <div className="flex-1 h-[1px]" style={{ background: COLORS.line }} />
+          <span className="text-[11px]" style={{ color: COLORS.muted }}>or continue with</span>
+          <div className="flex-1 h-[1px]" style={{ background: COLORS.line }} />
+        </div>
+        <div className="flex gap-3">
+          <button className="flex-1 py-3 rounded-2xl text-[13px] font-semibold flex items-center justify-center gap-2" style={{ background: "#fff", border: `1px solid ${COLORS.line}`, color: COLORS.ink }}>🍎 Apple</button>
+          <button className="flex-1 py-3 rounded-2xl text-[13px] font-semibold flex items-center justify-center gap-2" style={{ background: "#fff", border: `1px solid ${COLORS.line}`, color: COLORS.ink }}>G Google</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuizScreen({ onFinish, onBack }) {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState([]);
+
+  const choose = (val) => {
+    const next = [...answers, val];
+    if (step + 1 < QUIZ_QUESTIONS.length) {
+      setAnswers(next);
+      setStep(step + 1);
+    } else {
+      const counts = {};
+      next.forEach((v) => (counts[v] = (counts[v] || 0) + 1));
+      const result = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+      onFinish(result);
+    }
+  };
+
+  const progress = ((step) / QUIZ_QUESTIONS.length) * 100;
+
+  return (
+    <div className="h-full flex flex-col" style={{ background: COLORS.bg }}>
+      <PageHeader title="Skin Analysis Quiz" onBack={onBack} />
+      <div className="px-5 mb-6">
+        <div className="h-[6px] rounded-full" style={{ background: COLORS.surface }}>
+          <div className="h-full rounded-full transition-all" style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${COLORS.accent}, ${COLORS.accent2})` }} />
+        </div>
+        <span className="text-[11px] mt-2 block" style={{ color: COLORS.muted }}>Question {step + 1} of {QUIZ_QUESTIONS.length}</span>
+      </div>
+      <div className="px-5 flex-1">
+        <h2 className="text-[20px] leading-snug mb-6" style={{ fontFamily: "Fraunces", fontWeight: 500, color: COLORS.ink }}>{QUIZ_QUESTIONS[step].q}</h2>
+        <div className="flex flex-col gap-3">
+          {QUIZ_QUESTIONS[step].options.map((opt, i) => (
+            <button key={i} onClick={() => choose(opt.v)} className="text-left px-4 py-4 rounded-2xl text-[14px] font-medium flex items-center justify-between" style={{ background: COLORS.surface, color: COLORS.ink, border: `1px solid ${COLORS.line}` }}>
+              {opt.t}
+              <ChevronRight size={16} color={COLORS.muted} />
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuizResultScreen({ skinType, onContinue }) {
+  const profile = SKIN_PROFILES[skinType];
+  return (
+    <div className="h-full flex flex-col px-6 pt-10 pb-8" style={{ background: `linear-gradient(160deg, ${COLORS.lavenderSoft}, ${COLORS.bg})` }}>
+      <div className="flex-1 flex flex-col items-center text-center">
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ background: COLORS.accent }}>
+          <CircleCheck size={30} color="#fff" />
+        </div>
+        <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: COLORS.accent }}>Your skin type is</span>
+        <h1 className="text-[30px] mt-1 mb-4" style={{ fontFamily: "Fraunces", fontWeight: 600, color: COLORS.ink }}>{skinType}</h1>
+        <p className="text-[13px] leading-relaxed mb-6" style={{ color: COLORS.muted }}>{profile.desc}</p>
+        <div className="w-full rounded-3xl p-5 text-left" style={{ background: "#fff", boxShadow: "0 6px 20px rgba(61,54,64,0.06)" }}>
+          <span className="text-[13px] font-semibold mb-3 block" style={{ color: COLORS.ink }}>Care tips for you</span>
+          {profile.tips.map((t, i) => (
+            <div key={i} className="flex items-start gap-2 mb-2">
+              <div className="w-5 h-5 rounded-full flex items-center justify-center mt-[1px]" style={{ background: COLORS.pinkSoft }}>
+                <Check size={11} color={COLORS.accentDark} />
+              </div>
+              <span className="text-[12.5px] leading-snug" style={{ color: COLORS.ink }}>{t}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <PrimaryButton onClick={onContinue} icon={Sparkles}>See My Routine</PrimaryButton>
+    </div>
+  );
+}
+
+function HomeScreen({ user, navigate, wishlist, toggleWishlist }) {
+  const recs = PRODUCTS.filter((p) => p.skin.includes(user.skinType)).slice(0, 6);
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <div className="px-5 pt-3 pb-4 flex items-center justify-between">
+        <div>
+          <span className="text-[12px]" style={{ color: COLORS.muted }}>Good morning,</span>
+          <h1 className="text-[20px] leading-tight" style={{ fontFamily: "Fraunces", fontWeight: 600, color: COLORS.ink }}>{user.name} ✨</h1>
+        </div>
+        <button onClick={() => navigate("notifications")} className="w-10 h-10 rounded-full flex items-center justify-center relative" style={{ background: COLORS.surface }}>
+          <Bell size={17} color={COLORS.ink} />
+          <span className="absolute top-2 right-2.5 w-[7px] h-[7px] rounded-full" style={{ background: COLORS.accent }} />
+        </button>
+      </div>
+
+      {/* skin type banner */}
+      <div className="mx-5 mb-6 rounded-3xl p-5 flex items-center justify-between" style={{ background: `linear-gradient(120deg, ${COLORS.pink}, ${COLORS.lavender})` }}>
+        <div>
+          <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: COLORS.accentDark }}>Your skin type</span>
+          <h2 className="text-[22px]" style={{ fontFamily: "Fraunces", fontWeight: 600, color: COLORS.ink }}>{user.skinType}</h2>
+          <button onClick={() => navigate("quiz")} className="text-[11px] font-semibold mt-1 underline" style={{ color: COLORS.ink }}>Retake quiz</button>
+        </div>
+        <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.55)" }}>
+          <Droplet size={28} color={COLORS.accentDark} />
+        </div>
+      </div>
+
+      {/* quick actions */}
+      <div className="grid grid-cols-4 gap-3 px-5 mb-7">
+        {[
+          { icon: Scan, label: "AI Scan", action: () => navigate("scan") },
+          { icon: Clock, label: "Routine", action: () => navigate("routine") },
+          { icon: ImageIcon, label: "Progress", action: () => navigate("gallery") },
+          { icon: MessageCircle, label: "Ask AI", action: () => navigate("chat") },
+        ].map((a, i) => (
+          <button key={i} onClick={a.action} className="flex flex-col items-center gap-2">
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: COLORS.surface }}>
+              <a.icon size={20} color={COLORS.accentDark} />
+            </div>
+            <span className="text-[10.5px] font-medium" style={{ color: COLORS.ink }}>{a.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <SectionTitle action="See all" onAction={() => navigate("shop")}>Recommended for you</SectionTitle>
+      <div className="grid grid-cols-2 gap-3 px-5 mb-7">
+        {recs.map((p) => (
+          <ProductCard key={p.id} p={p} onClick={() => navigate("product", p)} wishlist={wishlist} toggleWishlist={toggleWishlist} />
+        ))}
+      </div>
+
+      <SectionTitle action="View all" onAction={() => navigate("education")}>Skincare tips</SectionTitle>
+      <div className="flex gap-3 px-5 overflow-x-auto pb-2">
+        {EDU_ARTICLES.slice(0, 3).map((a, i) => (
+          <button key={i} onClick={() => navigate("education")} className="min-w-[180px] rounded-2xl overflow-hidden text-left" style={{ background: "#fff", boxShadow: "0 4px 14px rgba(61,54,64,0.06)" }}>
+            <ImgBlock query={a.img} className="w-full h-[90px]" />
+            <div className="p-3">
+              <span className="text-[10px] font-semibold" style={{ color: COLORS.accent }}>{a.tag} · {a.read}</span>
+              <p className="text-[12.5px] font-semibold leading-snug mt-1" style={{ color: COLORS.ink }}>{a.title}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ShopScreen({ navigate, wishlist, toggleWishlist }) {
+  const [activeCat, setActiveCat] = useState("all");
+  const [activeConcern, setActiveConcern] = useState("all");
+  const [query, setQuery] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+
+  const filtered = PRODUCTS.filter((p) => {
+    const matchCat = activeCat === "all" || p.cat === activeCat;
+    const matchConcern = activeConcern === "all" || p.concerns.includes(activeConcern);
+    const matchQuery = p.name.toLowerCase().includes(query.toLowerCase()) || p.brand.toLowerCase().includes(query.toLowerCase());
+    return matchCat && matchConcern && matchQuery;
+  });
+
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <div className="px-5 pt-3 pb-3">
+        <h1 className="text-[22px] mb-3" style={{ fontFamily: "Fraunces", fontWeight: 600, color: COLORS.ink }}>Shop</h1>
+        <div className="flex items-center gap-2">
+          <div className="flex-1 flex items-center gap-2 rounded-2xl px-4 py-3" style={{ background: COLORS.surface }}>
+            <Search size={16} color={COLORS.muted} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products, brands..." className="flex-1 text-[13px] bg-transparent outline-none" style={{ color: COLORS.ink }} />
+          </div>
+          <button onClick={() => setShowFilters(!showFilters)} className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: showFilters ? COLORS.accent : COLORS.surface }}>
+            <SlidersHorizontal size={16} color={showFilters ? "#fff" : COLORS.ink} />
+          </button>
+        </div>
+      </div>
+
+      {showFilters && (
+        <div className="px-5 mb-3">
+          <span className="text-[11px] font-semibold uppercase tracking-wide mb-2 block" style={{ color: COLORS.muted }}>Filter by concern</span>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            <Pill active={activeConcern === "all"} onClick={() => setActiveConcern("all")}>All Concerns</Pill>
+            {CONCERNS.map((c) => (
+              <Pill key={c} active={activeConcern === c} onClick={() => setActiveConcern(c)}>{c}</Pill>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="px-5 mb-4">
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          <Pill active={activeCat === "all"} onClick={() => setActiveCat("all")}>All</Pill>
+          {CATEGORIES.map((c) => (
+            <Pill key={c.key} active={activeCat === c.key} onClick={() => setActiveCat(c.key)}>{c.icon} {c.label}</Pill>
+          ))}
+        </div>
+      </div>
+
+      <div className="px-5">
+        <span className="text-[12px] mb-3 block" style={{ color: COLORS.muted }}>{filtered.length} products found</span>
+        <div className="grid grid-cols-2 gap-3">
+          {filtered.map((p) => (
+            <ProductCard key={p.id} p={p} onClick={() => navigate("product", p)} wishlist={wishlist} toggleWishlist={toggleWishlist} />
+          ))}
+        </div>
+        {filtered.length === 0 && (
+          <div className="text-center py-16">
+            <span className="text-[13px]" style={{ color: COLORS.muted }}>No products match these filters yet.</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProductScreen({ product, onBack, wishlist, toggleWishlist, addToCart, user }) {
+  const [tab, setTab] = useState("ingredients");
+  const suitable = product.skin.includes(user.skinType);
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <div className="relative">
+        <ImgBlock query={product.img} className="w-full h-[280px]" />
+        <div className="absolute top-3 left-4 right-4 flex items-center justify-between">
+          <button onClick={onBack} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.85)" }}>
+            <ChevronLeft size={18} color={COLORS.ink} />
+          </button>
+          <button onClick={() => toggleWishlist(product.id)} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.85)" }}>
+            <Heart size={16} color={COLORS.accent} fill={wishlist.includes(product.id) ? COLORS.accent : "none"} />
+          </button>
+        </div>
+      </div>
+
+      <div className="px-5 pt-5">
+        <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: COLORS.accent }}>{product.brand}</span>
+        <h1 className="text-[22px] mt-1 mb-2" style={{ fontFamily: "Fraunces", fontWeight: 600, color: COLORS.ink }}>{product.name}</h1>
+        <div className="flex items-center gap-3 mb-4">
+          <Stars rating={product.rating} size={14} />
+          <span className="text-[12px]" style={{ color: COLORS.muted }}>{product.rating} ({product.reviews} reviews)</span>
+        </div>
+
+        {suitable ? (
+          <div className="flex items-center gap-2 mb-4 px-3 py-2 rounded-xl" style={{ background: "#EEF5EF" }}>
+            <CircleCheck size={15} color={COLORS.good} />
+            <span className="text-[12px] font-medium" style={{ color: COLORS.good }}>Great match for your {user.skinType} skin</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 mb-4 px-3 py-2 rounded-xl" style={{ background: COLORS.pinkSoft }}>
+            <Sparkles size={15} color={COLORS.accentDark} />
+            <span className="text-[12px] font-medium" style={{ color: COLORS.accentDark }}>Formulated more for {product.skin[0]} skin</span>
+          </div>
+        )}
+
+        <p className="text-[13px] leading-relaxed mb-5" style={{ color: COLORS.ink }}>{product.desc}</p>
+
+        <div className="flex gap-2 mb-4">
+          {["ingredients", "benefits", "skin fit", "reviews"].map((t) => (
+            <button key={t} onClick={() => setTab(t)} className="px-3 py-2 rounded-full text-[12px] font-medium capitalize" style={{ background: tab === t ? COLORS.accent : COLORS.surface, color: tab === t ? "#fff" : COLORS.ink }}>
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <div className="mb-8">
+          {tab === "ingredients" && (
+            <div className="flex flex-wrap gap-2">
+              {product.ingredients.map((ing, i) => (
+                <span key={i} className="text-[12px] px-3 py-[6px] rounded-full" style={{ background: COLORS.surface, color: COLORS.ink }}>{ing}</span>
+              ))}
+            </div>
+          )}
+          {tab === "benefits" && (
+            <div className="flex flex-col gap-2">
+              {product.benefits.map((b, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Check size={14} color={COLORS.accentDark} />
+                  <span className="text-[13px]" style={{ color: COLORS.ink }}>{b}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {tab === "skin fit" && (
+            <div className="flex flex-wrap gap-2">
+              {SKIN_TYPES.map((s) => (
+                <span key={s} className="text-[12px] px-3 py-[6px] rounded-full font-medium" style={{
+                  background: product.skin.includes(s) ? COLORS.pink : COLORS.surface,
+                  color: product.skin.includes(s) ? COLORS.accentDark : COLORS.muted,
+                }}>{s}</span>
+              ))}
+            </div>
+          )}
+          {tab === "reviews" && (
+            <div className="flex flex-col gap-3">
+              {REVIEWS.map((r, i) => (
+                <div key={i} className="p-3 rounded-2xl" style={{ background: COLORS.surface }}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[12.5px] font-semibold" style={{ color: COLORS.ink }}>{r.name}</span>
+                    <span className="text-[10px]" style={{ color: COLORS.muted }}>{r.days}d ago</span>
+                  </div>
+                  <Stars rating={r.rating} size={11} />
+                  <p className="text-[12px] mt-1 leading-snug" style={{ color: COLORS.ink }}>{r.text}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="fixed bottom-0 left-0 right-0 px-5 py-4 flex items-center gap-3" style={{ background: "#fff", boxShadow: "0 -8px 24px rgba(61,54,64,0.08)", maxWidth: 430, margin: "0 auto" }}>
+        <span className="text-[20px] font-bold flex-1" style={{ color: COLORS.accentDark }}>${product.price}</span>
+        <PrimaryButton full={false} onClick={() => addToCart(product)} icon={ShoppingBag}>Add to Cart</PrimaryButton>
+      </div>
+    </div>
+  );
+}
+
+function CartScreen({ cart, updateQty, removeFromCart, navigate }) {
+  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const shipping = subtotal > 0 ? 4.5 : 0;
+  const total = subtotal + shipping;
+
+  if (cart.length === 0) {
+    return (
+      <div className="h-full flex flex-col items-center justify-center px-8 text-center" style={{ background: COLORS.bg }}>
+        <div className="w-20 h-20 rounded-full flex items-center justify-center mb-4" style={{ background: COLORS.surface }}>
+          <ShoppingBag size={30} color={COLORS.muted} />
+        </div>
+        <h2 className="text-[17px] font-semibold mb-1" style={{ fontFamily: "Fraunces", color: COLORS.ink }}>Your cart is empty</h2>
+        <p className="text-[12.5px] mb-5" style={{ color: COLORS.muted }}>Add a product to start your routine.</p>
+        <PrimaryButton full={false} onClick={() => navigate("shop")}>Browse Products</PrimaryButton>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full overflow-y-auto pb-44" style={{ background: COLORS.bg }}>
+      <PageHeader title="Your Cart" />
+      <div className="px-5 flex flex-col gap-3">
+        {cart.map((item) => (
+          <div key={item.id} className="flex gap-3 p-3 rounded-2xl" style={{ background: "#fff", boxShadow: "0 4px 14px rgba(61,54,64,0.06)" }}>
+            <ImgBlock query={item.img} className="w-16 h-16 rounded-xl flex-shrink-0" />
+            <div className="flex-1">
+              <div className="flex items-start justify-between">
+                <span className="text-[13px] font-semibold leading-tight" style={{ color: COLORS.ink }}>{item.name}</span>
+                <button onClick={() => removeFromCart(item.id)}><Trash2 size={14} color={COLORS.muted} /></button>
+              </div>
+              <span className="text-[11px]" style={{ color: COLORS.muted }}>{item.brand}</span>
+              <div className="flex items-center justify-between mt-2">
+                <span className="text-[14px] font-bold" style={{ color: COLORS.accentDark }}>${item.price}</span>
+                <div className="flex items-center gap-3 rounded-full px-2 py-1" style={{ background: COLORS.surface }}>
+                  <button onClick={() => updateQty(item.id, -1)}><Minus size={12} color={COLORS.ink} /></button>
+                  <span className="text-[12px] font-semibold w-4 text-center" style={{ color: COLORS.ink }}>{item.qty}</span>
+                  <button onClick={() => updateQty(item.id, 1)}><Plus size={12} color={COLORS.ink} /></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="fixed bottom-[78px] left-0 right-0 px-5" style={{ maxWidth: 430, margin: "0 auto" }}>
+        <div className="rounded-3xl p-4" style={{ background: "#fff", boxShadow: "0 -4px 24px rgba(61,54,64,0.1)" }}>
+          <div className="flex justify-between text-[12.5px] mb-1" style={{ color: COLORS.muted }}>
+            <span>Subtotal</span><span>${subtotal.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-[12.5px] mb-2" style={{ color: COLORS.muted }}>
+            <span>Shipping</span><span>${shipping.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-[15px] font-bold mb-3" style={{ color: COLORS.ink }}>
+            <span>Total</span><span>${total.toFixed(2)}</span>
+          </div>
+          <PrimaryButton onClick={() => navigate("checkout")} icon={CreditCard}>Checkout</PrimaryButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CheckoutScreen({ cart, onBack, onPlaceOrder }) {
+  const [paying, setPaying] = useState(false);
+  const total = cart.reduce((s, i) => s + i.price * i.qty, 0) + 4.5;
+
+  const pay = () => {
+    setPaying(true);
+    setTimeout(() => { setPaying(false); onPlaceOrder(); }, 1400);
+  };
+
+  return (
+    <div className="h-full overflow-y-auto pb-8" style={{ background: COLORS.bg }}>
+      <PageHeader title="Checkout" onBack={onBack} />
+      <div className="px-5">
+        <span className="text-[12px] font-semibold uppercase tracking-wide mb-2 block" style={{ color: COLORS.muted }}>Shipping address</span>
+        <div className="rounded-2xl p-4 mb-5 flex items-start gap-3" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+          <MapPin size={16} color={COLORS.accent} className="mt-[2px]" />
+          <div>
+            <span className="text-[13px] font-semibold block" style={{ color: COLORS.ink }}>Home</span>
+            <span className="text-[12px]" style={{ color: COLORS.muted }}>221 Blossom Lane, Apt 4B, Hyderabad, India</span>
+          </div>
+        </div>
+
+        <span className="text-[12px] font-semibold uppercase tracking-wide mb-2 block" style={{ color: COLORS.muted }}>Payment method</span>
+        <div className="rounded-2xl p-4 mb-5 flex items-center gap-3" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: COLORS.lavenderSoft }}>
+            <CreditCard size={16} color={COLORS.accent2} />
+          </div>
+          <div className="flex-1">
+            <span className="text-[13px] font-semibold block" style={{ color: COLORS.ink }}>•••• •••• •••• 4821</span>
+            <span className="text-[11px]" style={{ color: COLORS.muted }}>Expires 09/28</span>
+          </div>
+          <Lock size={14} color={COLORS.good} />
+        </div>
+
+        <span className="text-[12px] font-semibold uppercase tracking-wide mb-2 block" style={{ color: COLORS.muted }}>Order summary</span>
+        <div className="rounded-2xl p-4 mb-5" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+          {cart.map((item) => (
+            <div key={item.id} className="flex justify-between text-[12.5px] mb-2" style={{ color: COLORS.ink }}>
+              <span>{item.name} × {item.qty}</span>
+              <span>${(item.price * item.qty).toFixed(2)}</span>
+            </div>
+          ))}
+          <div className="h-[1px] my-2" style={{ background: COLORS.line }} />
+          <div className="flex justify-between text-[14px] font-bold" style={{ color: COLORS.ink }}>
+            <span>Total</span><span>${total.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 mb-5 px-1">
+          <Lock size={13} color={COLORS.good} />
+          <span className="text-[11px]" style={{ color: COLORS.muted }}>Payments are encrypted and securely processed.</span>
+        </div>
+
+        <PrimaryButton onClick={pay} disabled={paying} icon={paying ? Loader2 : Lock}>
+          {paying ? "Processing payment..." : `Pay $${total.toFixed(2)}`}
+        </PrimaryButton>
+      </div>
+    </div>
+  );
+}
+
+function OrderSuccessScreen({ onTrack, onHome }) {
+  return (
+    <div className="h-full flex flex-col items-center justify-center px-8 text-center" style={{ background: COLORS.bg }}>
+      <div className="w-24 h-24 rounded-full flex items-center justify-center mb-5" style={{ background: `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.accent2})`, boxShadow: "0 12px 28px rgba(194,120,154,0.35)" }}>
+        <Check size={40} color="#fff" strokeWidth={3} />
+      </div>
+      <h1 className="text-[22px] mb-2" style={{ fontFamily: "Fraunces", fontWeight: 600, color: COLORS.ink }}>Order placed!</h1>
+      <p className="text-[13px] mb-8" style={{ color: COLORS.muted }}>Order #GC-58213 is confirmed. We'll notify you when it ships.</p>
+      <div className="w-full flex flex-col gap-3">
+        <PrimaryButton onClick={onTrack} icon={Package}>Track Order</PrimaryButton>
+        <button onClick={onHome} className="text-[13px] font-semibold py-2" style={{ color: COLORS.accent }}>Back to Home</button>
+      </div>
+    </div>
+  );
+}
+
+function OrderTrackingScreen({ onBack }) {
+  const steps = [
+    { label: "Order placed", done: true, time: "Today, 10:42 AM" },
+    { label: "Processing", done: true, time: "Today, 11:10 AM" },
+    { label: "Shipped", done: true, time: "Today, 3:00 PM" },
+    { label: "Out for delivery", done: false, time: "Expected tomorrow" },
+    { label: "Delivered", done: false, time: "—" },
+  ];
+  return (
+    <div className="h-full overflow-y-auto" style={{ background: COLORS.bg }}>
+      <PageHeader title="Track Order" onBack={onBack} />
+      <div className="px-5">
+        <div className="rounded-2xl p-4 mb-6 flex items-center justify-between" style={{ background: COLORS.lavenderSoft }}>
+          <div>
+            <span className="text-[11px]" style={{ color: COLORS.muted }}>Order #GC-58213</span>
+            <p className="text-[14px] font-semibold" style={{ color: COLORS.ink }}>Arriving Tomorrow</p>
+          </div>
+          <Package size={26} color={COLORS.accent2} />
+        </div>
+
+        <div className="flex flex-col">
+          {steps.map((s, i) => (
+            <div key={i} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: s.done ? COLORS.accent : COLORS.surface }}>
+                  {s.done ? <Check size={13} color="#fff" /> : <div className="w-2 h-2 rounded-full" style={{ background: COLORS.muted }} />}
+                </div>
+                {i < steps.length - 1 && <div className="w-[2px] flex-1 my-1" style={{ background: s.done ? COLORS.accent : COLORS.line, minHeight: 28 }} />}
+              </div>
+              <div className="pb-6">
+                <span className="text-[13.5px] font-semibold block" style={{ color: s.done ? COLORS.ink : COLORS.muted }}>{s.label}</span>
+                <span className="text-[11.5px]" style={{ color: COLORS.muted }}>{s.time}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WishlistScreen({ wishlist, toggleWishlist, navigate, onBack }) {
+  const items = PRODUCTS.filter((p) => wishlist.includes(p.id));
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <PageHeader title="Wishlist" onBack={onBack} />
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center pt-20 px-8 text-center">
+          <Heart size={32} color={COLORS.muted} />
+          <p className="text-[13px] mt-3" style={{ color: COLORS.muted }}>Tap the heart icon on any product to save it here.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 px-5">
+          {items.map((p) => (
+            <ProductCard key={p.id} p={p} onClick={() => navigate("product", p)} wishlist={wishlist} toggleWishlist={toggleWishlist} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RoutineScreen({ onBack, navigate }) {
+  const [period, setPeriod] = useState("am");
+  const [done, setDone] = useState({});
+  const routine = period === "am" ? ROUTINE_AM : ROUTINE_PM;
+  const toggle = (i) => setDone((d) => ({ ...d, [`${period}-${i}`]: !d[`${period}-${i}`] }));
+  const completedCount = routine.filter((_, i) => done[`${period}-${i}`]).length;
+
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <PageHeader title="Daily Routine" onBack={onBack} right={
+        <button onClick={() => navigate("reminders")} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: COLORS.surface }}>
+          <Bell size={15} color={COLORS.ink} />
+        </button>
+      } />
+      <div className="px-5">
+        <div className="flex p-1 rounded-2xl mb-5" style={{ background: COLORS.surface }}>
+          {[{ k: "am", l: "Morning", icon: Sun }, { k: "pm", l: "Evening", icon: Moon }].map((p) => (
+            <button key={p.k} onClick={() => setPeriod(p.k)} className="flex-1 py-2 rounded-xl text-[13px] font-semibold flex items-center justify-center gap-2"
+              style={{ background: period === p.k ? "#fff" : "transparent", color: period === p.k ? COLORS.accentDark : COLORS.muted, boxShadow: period === p.k ? "0 2px 8px rgba(61,54,64,0.08)" : "none" }}>
+              <p.icon size={14} /> {p.l}
+            </button>
+          ))}
+        </div>
+
+        <div className="rounded-2xl p-4 mb-5 flex items-center justify-between" style={{ background: COLORS.pinkSoft }}>
+          <span className="text-[13px] font-medium" style={{ color: COLORS.ink }}>{completedCount}/{routine.length} steps complete</span>
+          <div className="flex items-center gap-1">
+            <TrendingUp size={14} color={COLORS.accentDark} />
+            <span className="text-[12px] font-semibold" style={{ color: COLORS.accentDark }}>12-day streak</span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {routine.map((r, i) => {
+            const isDone = done[`${period}-${i}`];
+            return (
+              <button key={i} onClick={() => toggle(i)} className="flex items-center gap-3 p-3 rounded-2xl text-left" style={{ background: "#fff", border: `1px solid ${isDone ? COLORS.good : COLORS.line}`, opacity: isDone ? 0.7 : 1 }}>
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: COLORS.surface }}>
+                  <r.icon size={17} color={COLORS.accentDark} />
+                </div>
+                <div className="flex-1">
+                  <span className="text-[13px] font-semibold block" style={{ color: COLORS.ink, textDecoration: isDone ? "line-through" : "none" }}>{r.step}</span>
+                  <span className="text-[11.5px]" style={{ color: COLORS.muted }}>{r.product}</span>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="text-[10px]" style={{ color: COLORS.muted }}>{r.time}</span>
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: isDone ? COLORS.good : COLORS.surface }}>
+                    {isDone && <Check size={13} color="#fff" />}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RemindersScreen({ onBack }) {
+  const [reminders, setReminders] = useState([
+    { label: "Morning Routine", time: "7:30 AM", on: true },
+    { label: "Evening Routine", time: "9:30 PM", on: true },
+    { label: "Weekly Mask Day", time: "Sun, 6:00 PM", on: false },
+  ]);
+  const toggle = (i) => setReminders((r) => r.map((x, idx) => (idx === i ? { ...x, on: !x.on } : x)));
+  return (
+    <div className="h-full overflow-y-auto" style={{ background: COLORS.bg }}>
+      <PageHeader title="Reminders" onBack={onBack} />
+      <div className="px-5 flex flex-col gap-3">
+        {reminders.map((r, i) => (
+          <div key={i} className="flex items-center justify-between p-4 rounded-2xl" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+            <div className="flex items-center gap-3">
+              <Clock size={17} color={COLORS.accentDark} />
+              <div>
+                <span className="text-[13.5px] font-semibold block" style={{ color: COLORS.ink }}>{r.label}</span>
+                <span className="text-[11.5px]" style={{ color: COLORS.muted }}>{r.time}</span>
+              </div>
+            </div>
+            <button onClick={() => toggle(i)} className="w-11 h-6 rounded-full relative transition-all" style={{ background: r.on ? COLORS.accent : COLORS.line }}>
+              <div className="w-5 h-5 rounded-full bg-white absolute top-[2px] transition-all" style={{ left: r.on ? 22 : 2 }} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GalleryScreen({ onBack }) {
+  const [entries] = useState([
+    { week: "Week 1", note: "Starting my journey — some congestion on cheeks.", date: "May 12" },
+    { week: "Week 4", note: "Texture feels smoother, less redness around nose.", date: "Jun 9" },
+    { week: "Week 8", note: "Dark spots visibly faded, glow is back!", date: "Jul 7" },
+  ]);
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <PageHeader title="Progress Gallery" onBack={onBack} />
+      <div className="px-5 mb-5">
+        <button className="w-full rounded-2xl py-4 flex items-center justify-center gap-2 border-2 border-dashed" style={{ borderColor: COLORS.accent, color: COLORS.accentDark }}>
+          <Camera size={16} /> <span className="text-[13px] font-semibold">Add This Week's Photo</span>
+        </button>
+      </div>
+      <div className="px-5 flex flex-col gap-4">
+        {entries.map((e, i) => (
+          <div key={i} className="rounded-3xl p-4" style={{ background: "#fff", boxShadow: "0 4px 14px rgba(61,54,64,0.06)" }}>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[13px] font-semibold" style={{ color: COLORS.ink }}>{e.week}</span>
+              <span className="text-[11px]" style={{ color: COLORS.muted }}>{e.date}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              <ImgBlock query={`skin progress photo ${e.week}`} className="w-full h-[110px] rounded-xl" label="Front" />
+              <ImgBlock query={`skin progress photo side ${e.week}`} className="w-full h-[110px] rounded-xl" label="Side" />
+            </div>
+            <p className="text-[12.5px] leading-snug" style={{ color: COLORS.muted }}>{e.note}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- AI Skin Scan (signature feature) ---------------- */
+
+function ScanScreen({ onBack, navigate, setLastScan }) {
+  const [phase, setPhase] = useState("intro"); // intro -> scanning -> result
+  const [progress, setProgress] = useState(0);
+  const intervalRef = useRef(null);
+
+  const startScan = () => {
+    setPhase("scanning");
+    setProgress(0);
+    intervalRef.current = setInterval(() => {
+      setProgress((p) => {
+        if (p >= 100) {
+          clearInterval(intervalRef.current);
+          const result = SCAN_METRICS.reduce((acc, m) => ({ ...acc, [m]: Math.floor(40 + Math.random() * 55) }), {});
+          setLastScan(result);
+          setTimeout(() => setPhase("result"), 250);
+          return 100;
+        }
+        return p + 4;
+      });
+    }, 60);
+  };
+
+  useEffect(() => () => clearInterval(intervalRef.current), []);
+
+  if (phase === "intro") {
+    return (
+      <div className="h-full flex flex-col px-7 pt-14 pb-10" style={{ background: `linear-gradient(160deg, ${COLORS.lavenderSoft}, ${COLORS.bg})` }}>
+        <button onClick={onBack} className="w-9 h-9 rounded-full flex items-center justify-center mb-6" style={{ background: "#fff" }}>
+          <ChevronLeft size={18} color={COLORS.ink} />
+        </button>
+        <div className="flex-1 flex flex-col items-center text-center justify-center">
+          <div className="relative w-44 h-44 rounded-full flex items-center justify-center mb-6" style={{ background: `radial-gradient(circle, ${COLORS.pink}, ${COLORS.lavender})` }}>
+            <div className="absolute inset-0 rounded-full border-2 opacity-40" style={{ borderColor: COLORS.accent }} />
+            <Scan size={50} color={COLORS.accentDark} />
+          </div>
+          <h1 className="text-[22px] mb-2" style={{ fontFamily: "Fraunces", fontWeight: 600, color: COLORS.ink }}>AI Skin Scan</h1>
+          <p className="text-[13px] leading-relaxed max-w-[260px]" style={{ color: COLORS.muted }}>
+            Use your camera to analyze acne, pores, hydration, pigmentation, and texture — then get routine picks matched to your results.
+          </p>
+        </div>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 px-1">
+            <Sparkles size={13} color={COLORS.accent} />
+            <span className="text-[11.5px]" style={{ color: COLORS.muted }}>Find a well-lit spot and face the camera directly.</span>
+          </div>
+          <PrimaryButton onClick={startScan} icon={Camera}>Start Camera Scan</PrimaryButton>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "scanning") {
+    return (
+      <div className="h-full flex flex-col items-center justify-center px-8" style={{ background: "#1C1A1E" }}>
+        <div className="relative w-64 h-64 rounded-full flex items-center justify-center mb-8 overflow-hidden" style={{ background: "linear-gradient(160deg, #2A2730, #1C1A1E)" }}>
+          <div className="absolute w-full h-full rounded-full border-2 animate-pulse" style={{ borderColor: COLORS.accent2 }} />
+          <div className="absolute w-[85%] h-[85%] rounded-full border" style={{ borderColor: COLORS.accent, opacity: 0.5 }} />
+          <div className="absolute left-0 right-0 h-[2px]" style={{ background: COLORS.accent, top: `${progress}%`, boxShadow: `0 0 14px ${COLORS.accent}`, transition: "top 0.06s linear" }} />
+          <User size={70} color="rgba(255,255,255,0.25)" strokeWidth={1} />
+        </div>
+        <span className="text-[14px] font-semibold mb-2" style={{ color: "#fff" }}>Analyzing your skin...</span>
+        <span className="text-[12px] mb-5" style={{ color: "rgba(255,255,255,0.5)" }}>{progress < 35 ? "Detecting facial zones" : progress < 70 ? "Mapping texture & pores" : "Calculating hydration levels"}</span>
+        <div className="w-48 h-[5px] rounded-full" style={{ background: "rgba(255,255,255,0.15)" }}>
+          <div className="h-full rounded-full" style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${COLORS.accent}, ${COLORS.accent2})` }} />
+        </div>
+      </div>
+    );
+  }
+
+  // result
+  return <ScanResultScreen onBack={onBack} navigate={navigate} onRescan={startScan} />;
+}
+
+function RadarMetric({ label, value }) {
+  const color = value > 70 ? COLORS.good : value > 45 ? COLORS.accent2 : COLORS.accent;
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-[12px] w-[78px] flex-shrink-0" style={{ color: COLORS.ink }}>{label}</span>
+      <div className="flex-1 h-2 rounded-full" style={{ background: COLORS.surface }}>
+        <div className="h-full rounded-full" style={{ width: `${value}%`, background: color }} />
+      </div>
+      <span className="text-[11px] font-semibold w-8 text-right" style={{ color }}>{value}</span>
+    </div>
+  );
+}
+
+function ScanResultScreen({ onBack, navigate, onRescan }) {
+  // synthesize a representative result (re-derive deterministically for display continuity)
+  const result = useMemo(() => SCAN_METRICS.reduce((acc, m) => ({ ...acc, [m]: Math.floor(40 + Math.random() * 55) }), {}), []);
+  const lowest = Object.entries(result).sort((a, b) => a[1] - b[1])[0][0];
+
+  const concernMap = { Acne: "Acne", Pigmentation: "Pigmentation", Hydration: "Dryness", Pores: "Acne", Texture: "Anti-Aging" };
+  const matchedConcern = concernMap[lowest];
+  const recommended = PRODUCTS.filter((p) => p.concerns.includes(matchedConcern)).slice(0, 4);
+
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <PageHeader title="Your Scan Results" onBack={onBack} />
+      <div className="px-5">
+        <div className="rounded-3xl p-5 mb-5" style={{ background: `linear-gradient(135deg, ${COLORS.lavenderSoft}, ${COLORS.pinkSoft})` }}>
+          <div className="flex items-center justify-between mb-4">
+            <span className="text-[12px] font-semibold uppercase tracking-wide" style={{ color: COLORS.accentDark }}>Skin Health Score</span>
+            <span className="text-[26px] font-bold" style={{ fontFamily: "Fraunces", color: COLORS.ink }}>78<span className="text-[14px]" style={{ color: COLORS.muted }}>/100</span></span>
+          </div>
+          <div className="flex flex-col gap-3">
+            {Object.entries(result).map(([k, v]) => <RadarMetric key={k} label={k} value={v} />)}
+          </div>
+        </div>
+
+        <div className="rounded-2xl p-4 mb-6 flex items-start gap-3" style={{ background: COLORS.surface }}>
+          <Sparkles size={16} color={COLORS.accentDark} className="mt-[2px] flex-shrink-0" />
+          <p className="text-[12.5px] leading-relaxed" style={{ color: COLORS.ink }}>
+            Your scan shows your main focus area is <strong>{lowest.toLowerCase()}</strong>. We've matched products and routine steps below to target this first.
+          </p>
+        </div>
+
+        <SectionTitle>Recommended for your results</SectionTitle>
+        <div className="grid grid-cols-2 gap-3 mb-6">
+          {recommended.map((p) => (
+            <ProductCard key={p.id} p={p} onClick={() => navigate("product", p)} wishlist={[]} toggleWishlist={() => {}} />
+          ))}
+        </div>
+
+        <div className="flex gap-3">
+          <button onClick={onRescan} className="flex-1 py-3 rounded-2xl text-[13px] font-semibold" style={{ background: COLORS.surface, color: COLORS.ink }}>Re-scan</button>
+          <PrimaryButton full={false} style={{ flex: 1 }} onClick={() => navigate("routine")} icon={Clock}>Update Routine</PrimaryButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Chatbot ---------------- */
+
+function ChatScreen({ onBack, user }) {
+  const [messages, setMessages] = useState([
+    { from: "ai", text: `Hi ${user.name.split(" ")[0]}! I'm your GlowCare AI assistant 🌸 Ask me anything about your skin, ingredients, or routine.` },
+  ]);
+  const [input, setInput] = useState("");
+  const scrollRef = useRef(null);
+
+  useEffect(() => { scrollRef.current?.scrollTo({ top: 999999, behavior: "smooth" }); }, [messages]);
+
+  const reply = (text) => {
+    const lower = text.toLowerCase();
+    if (lower.includes("acne") || lower.includes("breakout")) return "For active breakouts, look for niacinamide or salicylic acid, and avoid heavy oils. Our Niacinamide 10% Serum pairs well with your Matte Bloom Moisturizer.";
+    if (lower.includes("dry")) return "For dryness, layer a hydrating toner under a richer moisturizer like Cloud Whip, and consider adding a hydrogel mask twice a week.";
+    if (lower.includes("dark spot") || lower.includes("pigment")) return "Dark spots respond well to Vitamin C in the morning and consistent SPF — sun exposure is the #1 reason spots don't fade.";
+    if (lower.includes("order") || lower.includes("ship")) return "You can check live order status anytime under Profile → Order History, or tap the tracking link in your order confirmation.";
+    if (lower.includes("retinol") || lower.includes("anti-aging") || lower.includes("aging")) return "Start retinol-adjacent actives slowly — 2x a week at night, always followed by moisturizer, and SPF the next morning without exception.";
+    return "Great question! Based on your skin type, I'd recommend keeping your routine simple and consistent for at least 4 weeks before judging results. Want me to suggest specific products?";
+  };
+
+  const send = () => {
+    if (!input.trim()) return;
+    const userMsg = { from: "user", text: input };
+    setMessages((m) => [...m, userMsg]);
+    setInput("");
+    setTimeout(() => {
+      setMessages((m) => [...m, { from: "ai", text: reply(userMsg.text) }]);
+    }, 700);
+  };
+
+  const suggestions = ["Best for acne?", "How to fade dark spots?", "Routine for dryness?"];
+
+  return (
+    <div className="h-full flex flex-col" style={{ background: COLORS.bg }}>
+      <PageHeader title="AI Skincare Assistant" onBack={onBack} />
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 flex flex-col gap-3 pb-3">
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.from === "user" ? "justify-end" : "justify-start"}`}>
+            {m.from === "ai" && (
+              <div className="w-7 h-7 rounded-full flex items-center justify-center mr-2 flex-shrink-0" style={{ background: `linear-gradient(135deg, ${COLORS.accent}, ${COLORS.accent2})` }}>
+                <Sparkles size={12} color="#fff" />
+              </div>
+            )}
+            <div className="max-w-[75%] px-4 py-3 rounded-2xl text-[13px] leading-relaxed" style={{
+              background: m.from === "user" ? COLORS.accent : "#fff",
+              color: m.from === "user" ? "#fff" : COLORS.ink,
+              boxShadow: m.from === "ai" ? "0 2px 10px rgba(61,54,64,0.06)" : "none",
+              borderTopLeftRadius: m.from === "ai" ? 4 : 18,
+              borderTopRightRadius: m.from === "user" ? 4 : 18,
+            }}>
+              {m.text}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="px-5 pb-2 flex gap-2 overflow-x-auto">
+        {suggestions.map((s, i) => (
+          <button key={i} onClick={() => setInput(s)} className="text-[11.5px] px-3 py-[6px] rounded-full whitespace-nowrap" style={{ background: COLORS.surface, color: COLORS.ink }}>{s}</button>
+        ))}
+      </div>
+      <div className="px-5 py-3 flex items-center gap-2" style={{ borderTop: `1px solid ${COLORS.line}` }}>
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && send()}
+          placeholder="Ask about ingredients, routines..."
+          className="flex-1 px-4 py-3 rounded-2xl text-[13px] outline-none"
+          style={{ background: COLORS.surface, color: COLORS.ink }}
+        />
+        <button onClick={send} className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: COLORS.accent }}>
+          <Send size={16} color="#fff" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Education ---------------- */
+
+function EducationScreen({ onBack }) {
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <PageHeader title="Skin School" onBack={onBack} />
+      <div className="px-5 mb-5">
+        <div className="rounded-3xl p-5" style={{ background: `linear-gradient(120deg, ${COLORS.lavender}, ${COLORS.pink})` }}>
+          <BookOpen size={22} color={COLORS.accentDark} className="mb-2" />
+          <h2 className="text-[16px] font-semibold mb-1" style={{ fontFamily: "Fraunces", color: COLORS.ink }}>Ingredient Glossary</h2>
+          <p className="text-[12px]" style={{ color: COLORS.ink }}>Look up any ingredient to understand what it does and who it's for.</p>
+        </div>
+      </div>
+      <div className="px-5 flex flex-col gap-3">
+        {EDU_ARTICLES.map((a, i) => (
+          <button key={i} className="flex gap-3 rounded-2xl overflow-hidden text-left" style={{ background: "#fff", boxShadow: "0 4px 14px rgba(61,54,64,0.06)" }}>
+            <ImgBlock query={a.img} className="w-24 h-24 flex-shrink-0" />
+            <div className="p-3 flex-1">
+              <span className="text-[10.5px] font-semibold" style={{ color: COLORS.accent }}>{a.tag} · {a.read} read</span>
+              <p className="text-[13.5px] font-semibold leading-snug mt-1" style={{ color: COLORS.ink }}>{a.title}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Profile ---------------- */
+
+function ProfileScreen({ user, navigate, orderHistory }) {
+  const menu = [
+    { icon: Heart, label: "Wishlist", action: () => navigate("wishlist") },
+    { icon: Package, label: "Order History", action: () => navigate("orders") },
+    { icon: Clock, label: "Routine Tracker", action: () => navigate("routine") },
+    { icon: ImageIcon, label: "Progress Gallery", action: () => navigate("gallery") },
+    { icon: BookOpen, label: "Skin School", action: () => navigate("education") },
+    { icon: Bell, label: "Reminders", action: () => navigate("reminders") },
+  ];
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <div className="px-5 pt-4 pb-5 flex items-center gap-4">
+        <div className="w-16 h-16 rounded-full flex items-center justify-center text-[22px] font-semibold" style={{ background: `linear-gradient(135deg, ${COLORS.pink}, ${COLORS.lavender})`, color: COLORS.accentDark, fontFamily: "Fraunces" }}>
+          {user.name.split(" ").map((n) => n[0]).join("")}
+        </div>
+        <div>
+          <h1 className="text-[18px] font-semibold" style={{ fontFamily: "Fraunces", color: COLORS.ink }}>{user.name}</h1>
+          <span className="text-[12px]" style={{ color: COLORS.muted }}>{user.email}</span>
+        </div>
+      </div>
+
+      <div className="px-5 mb-5">
+        <div className="rounded-2xl p-4 flex items-center justify-between" style={{ background: COLORS.surface }}>
+          <div>
+            <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: COLORS.muted }}>Skin goal</span>
+            <p className="text-[13.5px] font-semibold" style={{ color: COLORS.ink }}>Reduce dark spots & even tone</p>
+          </div>
+          <Award size={20} color={COLORS.accent} />
+        </div>
+      </div>
+
+      <div className="px-5 grid grid-cols-3 gap-3 mb-6">
+        <div className="rounded-2xl p-3 text-center" style={{ background: COLORS.pinkSoft }}>
+          <span className="text-[18px] font-bold block" style={{ color: COLORS.accentDark }}>{orderHistory.length}</span>
+          <span className="text-[10.5px]" style={{ color: COLORS.muted }}>Orders</span>
+        </div>
+        <div className="rounded-2xl p-3 text-center" style={{ background: COLORS.lavenderSoft }}>
+          <span className="text-[18px] font-bold block" style={{ color: COLORS.accent2 }}>12</span>
+          <span className="text-[10.5px]" style={{ color: COLORS.muted }}>Day Streak</span>
+        </div>
+        <div className="rounded-2xl p-3 text-center" style={{ background: COLORS.surface }}>
+          <span className="text-[18px] font-bold block" style={{ color: COLORS.ink }}>{user.skinType}</span>
+          <span className="text-[10.5px]" style={{ color: COLORS.muted }}>Skin Type</span>
+        </div>
+      </div>
+
+      <div className="px-5 flex flex-col gap-2">
+        {menu.map((m, i) => (
+          <button key={i} onClick={m.action} className="flex items-center gap-3 p-4 rounded-2xl" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: COLORS.surface }}>
+              <m.icon size={16} color={COLORS.accentDark} />
+            </div>
+            <span className="flex-1 text-left text-[13.5px] font-medium" style={{ color: COLORS.ink }}>{m.label}</span>
+            <ChevronRight size={15} color={COLORS.muted} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function OrderHistoryScreen({ onBack, orders }) {
+  return (
+    <div className="h-full overflow-y-auto pb-28" style={{ background: COLORS.bg }}>
+      <PageHeader title="Order History" onBack={onBack} />
+      <div className="px-5 flex flex-col gap-3">
+        {orders.length === 0 && <span className="text-[13px] text-center mt-10 block" style={{ color: COLORS.muted }}>No orders yet — your purchases will show up here.</span>}
+        {orders.map((o, i) => (
+          <div key={i} className="rounded-2xl p-4" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[13px] font-semibold" style={{ color: COLORS.ink }}>Order #GC-{58213 + i}</span>
+              <span className="text-[11px] px-2 py-[3px] rounded-full font-medium" style={{ background: "#EEF5EF", color: COLORS.good }}>Delivered</span>
+            </div>
+            {o.map((item) => (
+              <span key={item.id} className="text-[12px] block" style={{ color: COLORS.muted }}>{item.name} × {item.qty}</span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function NotificationsScreen({ onBack }) {
+  const notifs = [
+    { icon: Clock, text: "Time for your evening routine 🌙", time: "2h ago" },
+    { icon: Package, text: "Your order #GC-58213 has shipped!", time: "5h ago" },
+    { icon: Sparkles, text: "New: Try the AI Skin Scan for updated picks", time: "1d ago" },
+    { icon: Star, text: "Loved your Vitamin C Serum? Leave a review.", time: "3d ago" },
+  ];
+  return (
+    <div className="h-full overflow-y-auto" style={{ background: COLORS.bg }}>
+      <PageHeader title="Notifications" onBack={onBack} />
+      <div className="px-5 flex flex-col gap-2">
+        {notifs.map((n, i) => (
+          <div key={i} className="flex items-start gap-3 p-4 rounded-2xl" style={{ background: "#fff", border: `1px solid ${COLORS.line}` }}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: COLORS.pinkSoft }}>
+              <n.icon size={15} color={COLORS.accentDark} />
+            </div>
+            <div className="flex-1">
+              <span className="text-[12.5px]" style={{ color: COLORS.ink }}>{n.text}</span>
+              <span className="text-[10.5px] block mt-1" style={{ color: COLORS.muted }}>{n.time}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   ROOT APP
+   ============================================================ */
+
+export default function GlowCareApp() {
+  useGoogleFont();
+
+  const [authed, setAuthed] = useState(false);
+  const [quizDone, setQuizDone] = useState(false);
+  const [user, setUser] = useState({ name: "Bollagoni Poojitha", email: "poojitha@example.com", skinType: "Combination" });
+
+  const [tab, setTab] = useState("home");
+  const [screenStack, setScreenStack] = useState([]); // overlay screens: {key, data}
+  const [wishlist, setWishlist] = useState([2, 7]);
+  const [cart, setCart] = useState([]);
+  const [orderHistory, setOrderHistory] = useState([]);
+  const [lastScan, setLastScan] = useState(null);
+
+  const push = (key, data) => setScreenStack((s) => [...s, { key, data }]);
+  const pop = () => setScreenStack((s) => s.slice(0, -1));
+  const resetTo = (tabKey) => { setScreenStack([]); setTab(tabKey); };
+
+  const navigate = (key, data) => {
+    if (["home", "shop", "scan", "cart", "profile"].includes(key) && !["scan"].includes(key)) {
+      resetTo(key);
+    } else {
+      push(key, data);
+    }
+  };
+
+  const toggleWishlist = (id) => setWishlist((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
+
+  const addToCart = (product) => {
+    setCart((c) => {
+      const existing = c.find((i) => i.id === product.id);
+      if (existing) return c.map((i) => (i.id === product.id ? { ...i, qty: i.qty + 1 } : i));
+      return [...c, { ...product, qty: 1 }];
+    });
+    pop();
+    setTab("cart");
+  };
+
+  const updateQty = (id, delta) => setCart((c) => c.map((i) => (i.id === id ? { ...i, qty: Math.max(1, i.qty + delta) } : i)).filter((i) => i.qty > 0));
+  const removeFromCart = (id) => setCart((c) => c.filter((i) => i.id !== id));
+
+  const placeOrder = () => {
+    setOrderHistory((h) => [cart, ...h]);
+    setCart([]);
+    push("order-success");
+  };
+
+  if (!authed) {
+    return (
+      <FrameShell>
+        <SplashAuthScreen onLogin={() => setAuthed(true)} />
+      </FrameShell>
+    );
+  }
+
+  if (!quizDone) {
+    const top = screenStack[screenStack.length - 1];
+    if (top?.key === "quiz-result") {
+      return (
+        <FrameShell>
+          <QuizResultScreen skinType={top.data} onContinue={() => { setUser((u) => ({ ...u, skinType: top.data })); setQuizDone(true); setScreenStack([]); }} />
+        </FrameShell>
+      );
+    }
+    return (
+      <FrameShell>
+        <QuizScreen onFinish={(result) => push("quiz-result", result)} onBack={() => {}} />
+      </FrameShell>
+    );
+  }
+
+  const top = screenStack[screenStack.length - 1];
+
+  let content;
+  if (top) {
+    switch (top.key) {
+      case "quiz":
+        content = <QuizScreen onBack={pop} onFinish={(r) => { setUser((u) => ({ ...u, skinType: r })); pop(); }} />;
+        break;
+      case "product":
+        content = <ProductScreen product={top.data} onBack={pop} wishlist={wishlist} toggleWishlist={toggleWishlist} addToCart={addToCart} user={user} />;
+        break;
+      case "checkout":
+        content = <CheckoutScreen cart={cart} onBack={pop} onPlaceOrder={placeOrder} />;
+        break;
+      case "order-success":
+        content = <OrderSuccessScreen onTrack={() => { pop(); push("order-tracking"); }} onHome={() => { setScreenStack([]); setTab("home"); }} />;
+        break;
+      case "order-tracking":
+        content = <OrderTrackingScreen onBack={() => { setScreenStack([]); setTab("home"); }} />;
+        break;
+      case "wishlist":
+        content = <WishlistScreen wishlist={wishlist} toggleWishlist={toggleWishlist} navigate={(k, d) => push(k, d)} onBack={pop} />;
+        break;
+      case "routine":
+        content = <RoutineScreen onBack={pop} navigate={(k) => push(k)} />;
+        break;
+      case "reminders":
+        content = <RemindersScreen onBack={pop} />;
+        break;
+      case "gallery":
+        content = <GalleryScreen onBack={pop} />;
+        break;
+      case "chat":
+        content = <ChatScreen onBack={pop} user={user} />;
+        break;
+      case "education":
+        content = <EducationScreen onBack={pop} />;
+        break;
+      case "orders":
+        content = <OrderHistoryScreen onBack={pop} orders={orderHistory} />;
+        break;
+      case "notifications":
+        content = <NotificationsScreen onBack={pop} />;
+        break;
+      default:
+        content = null;
+    }
+  } else {
+    switch (tab) {
+      case "home":
+        content = <HomeScreen user={user} navigate={navigate} wishlist={wishlist} toggleWishlist={toggleWishlist} />;
+        break;
+      case "shop":
+        content = <ShopScreen navigate={navigate} wishlist={wishlist} toggleWishlist={toggleWishlist} />;
+        break;
+      case "scan":
+        content = <ScanScreen onBack={() => setTab("home")} navigate={navigate} setLastScan={setLastScan} />;
+        break;
+      case "cart":
+        content = <CartScreen cart={cart} updateQty={updateQty} removeFromCart={removeFromCart} navigate={navigate} />;
+        break;
+      case "profile":
+        content = <ProfileScreen user={user} navigate={navigate} orderHistory={orderHistory} />;
+        break;
+      default:
+        content = null;
+    }
+  }
+
+  const showNav = !top || ["wishlist", "routine", "gallery", "education"].includes(top?.key) === false ? !top : false;
+  // simpler: show bottom nav whenever there's no overlay screen pushed
+  const navVisible = !top;
+
+  return (
+    <FrameShell>
+      <div className="relative h-full">
+        <div className="h-full">{content}</div>
+        {navVisible && <BottomNav tab={tab} setTab={(t) => resetTo(t)} cartCount={cart.reduce((s, i) => s + i.qty, 0)} />}
+      </div>
+    </FrameShell>
+  );
+}
+
+function FrameShell({ children }) {
+  return (
+    <div className="w-full min-h-screen flex items-center justify-center py-6" style={{ background: "#EAE3E6", fontFamily: "Inter, sans-serif" }}>
+      <div className="relative w-[390px] h-[844px] rounded-[44px] overflow-hidden" style={{ background: COLORS.bg, boxShadow: "0 30px 60px rgba(0,0,0,0.25)", border: "8px solid #1C1A1E" }}>
+        <div className="absolute top-0 left-0 right-0 z-20"><StatusBar /></div>
+        <div className="absolute top-[10px] left-1/2 -translate-x-1/2 w-[120px] h-[28px] rounded-full z-30" style={{ background: "#1C1A1E" }} />
+        <div className="h-full pt-9">{children}</div>
+      </div>
+    </div>
+  );
+}
